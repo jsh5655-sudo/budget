@@ -196,7 +196,7 @@ details.fold>summary{cursor:pointer}
   <div class="cal" id="cal"></div>
   
   <details class="fold" open><summary class="label">주별 합계</summary>
-  <label class="toggle" style="display:flex;gap:6px;align-items:center;font-size:.85rem;margin-top:6px"><input type="checkbox" id="carryOn" checked style="width:auto"> 끝난 주의 남은 돈(초과분)을 다음 주로 이월</label>
+  <label class="toggle" style="display:flex;gap:6px;align-items:center;font-size:.85rem;margin-top:6px"><input type="checkbox" id="carryOn" checked style="width:auto"> 남은 돈(초과분)을 다음 날로 이월 · 매주 월요일 초기화</label>
   <ul class="list" id="weeks"></ul></details>
 </section>
 
@@ -347,19 +347,21 @@ function render(){
   const isNow=viewY===todayY&&viewM===todayM;
   const wd=d=>(new Date(viewY,viewM-1,d).getDay()+6)%7;  // 월=0 … 일=6
   if(isNow&&todayD>=from){
-    // 하루씩 이월: 오늘 예산 = 기본 하루 예산 + 어제까지 남은 돈(초과분은 마이너스)
-    const before=sumRange(1,todayD-1);
-    const yCarry=carryOn?base*(todayD-from)-before:0;
+    // 하루씩 이월: 이번 주(월요일) 시작부터 어제까지 남은 돈(초과분은 마이너스)만 오늘로 넘어옴. 월요일마다 초기화
+    const wkStart=Math.max(from,todayD-wd(todayD));
+    const before=sumRange(wkStart,todayD-1);
+    const yCarry=carryOn?base*(todayD-wkStart)-before:0;
     const todayBudget=base+yCarry, spent=daySum(todayD), left=todayBudget-spent;
     $('todayBudget').textContent=won(todayBudget);
     $('todaySpent').textContent=won(spent);
     $('todayLeft').textContent=won(left);
     $('todayLeft').className='big'+(left<0?' warn':'');
-    const last=todayD>=days;
-    $('toTomorrow').textContent=carryOn&&!last?(left>=0?'+':'−')+won(Math.abs(left)):'-';
+    const last=todayD>=days, weekEnd=wd(todayD)===6;
+    $('toTomorrow').textContent=carryOn&&!last&&!weekEnd?(left>=0?'+':'−')+won(Math.abs(left)):last||!carryOn?'-':'초기화';
     $('toTomorrow').style.color=left<0?'var(--warn)':'var(--accent)';
-    const yTxt=!carryOn?'':Math.abs(yCarry)<50?'':yCarry>0?`어제까지 남은 ${won(yCarry)}이 오늘로 넘어왔어요. `:`어제까지 넘게 쓴 ${won(-yCarry)}이 오늘 예산에서 빠졌어요. `;
+    const yTxt=!carryOn?'':Math.abs(yCarry)<50?'':yCarry>0?`이번 주 어제까지 남은 ${won(yCarry)}이 오늘로 넘어왔어요. `:`이번 주 어제까지 넘게 쓴 ${won(-yCarry)}이 오늘 예산에서 빠졌어요. `;
     const tTxt=!carryOn?'이월이 꺼져 있어요.':last?'오늘이 이 달 마지막 날이에요.':
+      weekEnd?`오늘이 이번 주 마지막 날이에요. 이번 주 결과는 ${left<0?won(-left)+' 초과':won(left)+' 남음'}이고, 내일(월)은 하루 ${won(base)}으로 새로 시작해요.`:
       left>=0?`지금 그만 쓰면 내일 예산은 ${won(base+left)}이에요.`:`오늘 ${won(-left)} 넘게 써서 내일 예산은 ${won(base+left)}이에요.`;
     $('todayNote').textContent=yTxt+tTxt;
   }else if(isNow){
@@ -378,9 +380,9 @@ function render(){
   const wInfo=([a,b])=>{const n=Math.max(0,b-Math.max(a,from)+1);return {a,b,n,base:base*n,spent:sumRange(a,b)}};
   const refD=isNow?Math.max(todayD,from):null;
   const ended=w=>ym<todayY*12+todayM||(isNow&&w.b<todayD);
-  // 끝난 주의 남은 돈(초과분은 마이너스)을 다음 주 예산에 더함. 아직 안 끝난 주부터는 이월하지 않음
-  const wl=[];let carry=0;
-  weeks.forEach(wk=>{const w=wInfo(wk);if(!w.n)return;w.carry=carryOn?carry:0;w.budget=w.base+w.carry;carry=ended(w)?w.budget-w.spent:0;wl.push(w)});
+  // 주마다 초기화: 주 예산 = 기본 하루 예산 × 그 주 날짜 수. 주 사이 이월 없음
+  const wl=[];
+  weeks.forEach(wk=>{const w=wInfo(wk);if(!w.n)return;w.carry=0;w.budget=w.base;wl.push(w)});
   const cw=refD&&refD<=days?wl.find(w=>refD>=w.a&&refD<=w.b):null;
   const cur=cw?[cw.a,cw.b]:null;
   const carryTxt=c=>c?` (이월 ${c>0?'+':'−'}${won(Math.abs(c))})`:'';
@@ -389,7 +391,7 @@ function render(){
     $('weekLbl').textContent=`이번 주 · ${viewM}/${Math.max(cw.a,from)}~${viewM}/${cw.b}`;
     $('wBudget').textContent=won(cw.budget);$('wSpent').textContent=won(cw.spent);
     $('wLeft').textContent=won(left);$('wLeft').style.color=left<0?'var(--warn)':'';
-    $('wNote').textContent=(left<0?`이번 주 예산을 ${won(-left)} 넘었어요.`:`남은 ${remain}일 동안 하루 평균 ${won(left/remain)}씩 쓸 수 있어요.`)+(cw.carry?` 지난주 이월 ${cw.carry>0?'+':'−'}${won(Math.abs(cw.carry))} 포함.`:'');
+    $('wNote').textContent=(left<0?`이번 주 예산을 ${won(-left)} 넘었어요.`:`남은 ${remain}일 동안 하루 평균 ${won(left/remain)}씩 쓸 수 있어요.`)+' 다음 주 월요일에 초기화돼요.';
   }else{
     $('weekLbl').textContent='이번 주';
     ['wBudget','wSpent','wLeft'].forEach(id=>{$(id).textContent='-';$(id).style.color=''});
@@ -397,7 +399,7 @@ function render(){
   }
   $('weeks').innerHTML=wl.map(w=>{
     const left=w.budget-w.spent, isCur=cw&&w.a===cw.a, done=ended(w);
-    return `<li${isCur?' style="font-weight:700"':''}><span>${viewM}/${Math.max(w.a,from)}~${viewM}/${w.b} (${w.n}일)<small class="sub" style="display:block;font-weight:400">예산 ${won(w.budget)}${carryTxt(w.carry)}</small></span><b>${won(w.spent)}</b><span style="min-width:7em;text-align:right;color:${left<0?'var(--warn)':'var(--accent)'}">${left<0?'초과 '+won(-left):'남음 '+won(left)}${done&&carryOn&&w!==wl[wl.length-1]?'<small class="sub" style="display:block">→ 다음 주로</small>':''}</span></li>`;
+    return `<li${isCur?' style="font-weight:700"':''}><span>${viewM}/${Math.max(w.a,from)}~${viewM}/${w.b} (${w.n}일)<small class="sub" style="display:block;font-weight:400">예산 ${won(w.budget)}${carryTxt(w.carry)}</small></span><b>${won(w.spent)}</b><span style="min-width:7em;text-align:right;color:${left<0?'var(--warn)':'var(--accent)'}">${done?'<small class="sub" style="display:block;font-weight:400">주간 결과</small>':''}${left<0?'초과 '+won(-left):'남음 '+won(left)}</span></li>`;
   }).join('')||'<li class="empty">시작일 전 달이에요.</li>';
 
   // 수입
