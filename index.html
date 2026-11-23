@@ -119,6 +119,19 @@ details.fold>summary{cursor:pointer}
 .final{display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px}
 .final .label{flex-basis:100%}
 .final .big{margin:0}
+.finpair{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 24px;flex-basis:100%}
+.finpair>div{min-width:0}
+.pa{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px;align-items:end;flex:1;min-width:0;max-width:22em;margin-left:auto}
+.pa>span{display:grid;justify-items:end;line-height:1.2;min-width:0;padding:4px 8px;border-radius:6px}
+.pa>span:last-child{background:var(--accent-soft)}
+.tot{gap:8px 12px;flex-wrap:wrap}
+.rowpa{grid-template-columns:minmax(0,1fr)}
+.rowpa .pa,.tot .pa{max-width:none;margin-left:0;flex-basis:100%}
+.pa>span{white-space:nowrap}
+.tot .pa strong{font-size:1.25rem}
+.kv .nowkv{background:var(--accent-soft);border-radius:0 0 6px 6px;padding:6px 8px 4px}
+.pa small{font-size:.68rem;color:var(--muted);font-weight:400}
+.pa b,.pa strong{font-family:var(--f-num);font-variant-numeric:tabular-nums}
 .kv input{padding:4px 6px}
 .budget{flex-wrap:wrap}
 .list{list-style:none;margin:8px 0 0;padding:0;display:grid}
@@ -218,7 +231,7 @@ details.fold>summary{cursor:pointer}
 
 <section class="panel col-out" aria-labelledby="fixLbl">
   <div class="label" id="fixLbl">나가는 돈</div>
-  <div class="incrow fixed-row"><span>생활비 예산<small class="sub" style="display:block">달력 위 예산 칸에서 바꿔요</small></span><b id="outLiving">-</b></div>
+  <div class="incrow fixed-row rowpa"><span>생활비<small class="sub" style="display:block">예산은 달력 위 예산 칸에서 바꿔요</small></span><span class="pa"><span><small>계획</small><b id="outLiving">-</b></span><span><small id="actLbl">현재까지</small><b id="outLivingAct">-</b></span></span></div>
   <div class="incrow fixed-row" id="preRow"><label for="preSpent">시작 전에 이미 쓴 돈<small class="sub" style="display:block">시작일 전에 이 달에 쓴 돈 (원)</small></label><input id="preSpent" type="number" step="1" style="width:120px" aria-label="시작 전에 이미 쓴 돈(원)"></div>
   <div class="label sm" style="margin-top:14px">고정 지출</div>
   <p class="sub" style="margin:4px 0 8px">이 달에 나가는 돈만 적어요. 다른 달로 넘기면 통신비·교통비·구독료 기본값으로 새로 시작해요. 안 나가는 항목은 0으로 바꾸거나 지우세요.</p>
@@ -229,19 +242,22 @@ details.fold>summary{cursor:pointer}
   <div id="extItems" class="inc"></div>
   <button type="button" class="chip" id="extAdd" style="margin-top:8px">+ 추가 비용 추가</button>
   <div class="kv kv4">
-    <div><span>생활비</span><strong id="outLiving2">-</strong></div>
+    <div><span>생활비 계획</span><strong id="outLiving2">-</strong></div>
+    <div class="nowkv"><span>생활비 현재까지</span><strong id="outLiving2Act">-</strong></div>
     <div id="preKv"><span>이미 쓴 돈</span><strong id="preTot">-</strong></div>
     <div><span>고정 지출</span><strong id="fixTot">-</strong></div>
     <div><span>추가 비용</span><strong id="extTot">-</strong></div>
   </div>
-  <div class="tot"><span>나가는 돈 합계</span><strong id="outSum">-</strong></div>
+  <div class="tot"><span>나가는 돈 합계</span><span class="pa"><span><small>계획</small><strong id="outSum">-</strong></span><span><small>현재까지</small><strong id="outSumAct">-</strong></span></span></div>
 </section>
 </div>
 
 <section class="panel final" aria-labelledby="finLbl">
   <div class="label" id="finLbl">최종 남은 돈</div>
-  <div class="big" id="incSave">-</div>
-  <div class="sub" id="finEq"></div>
+  <div class="finpair">
+    <div><span class="sub">계획대로 쓰면</span><div class="big" id="incSave">-</div><div class="sub" id="finEq"></div></div>
+    <div><span class="sub" id="finActLbl">현재까지 쓴 기준</span><div class="big" id="incSaveAct">-</div><div class="sub" id="finEqAct"></div></div>
+  </div>
 </section>
 
 <section class="panel">
@@ -417,6 +433,10 @@ function render(){
   const extL=extras.filter(x=>{const [y,m]=(x.start||'').split('-').map(Number);if(!y)return false;const k=ym-(y*12+m);return k>=0&&k<x.n}), extT=extL.reduce((a,x)=>a+x.amt,0);
   $('fixLbl').textContent=`${viewM}월 나가는 돈`;$('fixTot').textContent=won(fixT);$('extTot').textContent=won(extT);
   $('outLiving').textContent=won(mBudget);$('outLiving2').textContent=won(mBudget);
+  const act=total, nowM=ym===todayY*12+todayM, pastM=ym<todayY*12+todayM;
+  $('actLbl').textContent='현재까지';
+  $('outLivingAct').textContent=won(act);$('outLiving2Act').textContent=won(act);
+  $('outLivingAct').style.color=act>mBudget?'var(--warn)':'';
   const preDef=PRE_SPENT[`${viewY}-${pad(viewM)}`], pre=typeof month.preSpent==='number'?month.preSpent:(preDef??0);
   const showPre=(activeDays&&from>1)||pre>0;
   $('preRow').hidden=!showPre;$('preKv').hidden=!showPre;$('preTot').textContent=won(pre);
@@ -426,6 +446,11 @@ function render(){
   $('incTotal').textContent=won(incT);
   const inSum=incT+adj, outSum=mBudget+fixT+extT+pre;
   $('inSum').textContent=won(inSum);$('outSum').textContent=won(outSum);
+  const outAct=act+fixT+extT+pre, svAct=inSum-outAct;
+  $('outSumAct').textContent=won(outAct);
+  $('finActLbl').textContent=pastM?'현재까지 쓴 기준 (확정)':'현재까지 쓴 기준';
+  $('incSaveAct').textContent=won(svAct);$('incSaveAct').className='big'+(svAct<0?' warn':'');
+  $('finEqAct').textContent=`들어오는 돈 ${won(inSum)} − 현재까지 나간 돈 ${won(outAct)}`+(nowM&&act<mBudget?` · 생활비 ${won(mBudget-act)} 더 쓸 수 있어요`:act>mBudget?` · 생활비 예산보다 ${won(act-mBudget)} 더 썼어요`:'');
   $('finLbl').textContent=`${viewM}월 최종 남은 돈`;
   $('incSave').textContent=won(sv);$('incSave').className='big'+(sv<0?' warn':'');
   $('finEq').textContent=`들어오는 돈 ${won(inSum)} − 나가는 돈 ${won(outSum)}`+(sv<0?' · 이번 달은 모자라요':' · 저축할 수 있는 돈이에요');
