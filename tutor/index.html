@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>과외 출석 캘린더</title>
+<meta name="claude:search" content="과외 수업을 한 날짜를 학생별로 체크하는 월간 캘린더입니다. 위에서 학생을 고르고 날짜를 누르면 체크 표시가 남고, 다시 누르면 지워집니다. 달마다 학생별 수업 횟수와 금액이 함께 보입니다. 출석부, 수업 기록장, 레슨 체크 달력과 비슷합니다.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="과외">
+<meta name="theme-color" content="#2f6bff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Black+Han+Sans&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff8ec,#17140f);--ink:light-dark(#221c14,#f5eddd);--mute:light-dark(#8a7c68,#a3967f);--line:light-dark(#ecdcc2,#3a3226);--cell:light-dark(#ffffff,#211c15);--a:#2f6bff;--b:#ff6a3d;--sun:light-dark(#d23b2a,#ff8a78);--sat:light-dark(#2f5fd0,#8fb0ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:560px;margin:0 auto;padding:16px 14px 32px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{font:400 34px/1.05 "Black Han Sans",sans-serif;margin:0}
+.nav{display:flex;gap:6px}
+.nav button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--cell);font-size:20px}
+.today{width:auto!important;padding:0 12px;font-size:15px!important}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 6px}
+.pick button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:64px;padding:10px 14px;border-radius:16px;border:2px solid var(--line);background:var(--cell);text-align:start}
+.pick button[aria-pressed=true]{border-color:var(--c);background:var(--c);color:#fff}
+.pick b{font:400 22px/1 "Black Han Sans",sans-serif}
+.pick small{display:block;font-size:13px;opacity:.85}
+.pick .n{font:400 28px/1 "Black Han Sans",sans-serif}
+.hint{font-size:13px;color:var(--mute);margin:0 0 12px}
+</style>
+<main>
+<header>
+  <h1 id="ttl">12월</h1>
+  <div class="nav">
+    <button id="prev" aria-label="이전 달">‹</button>
+    <button id="tod" class="today">오늘</button>
+    <button id="next" aria-label="다음 달">›</button>
+  </div>
+</header>
+<div class="pick" id="pick"></div>
+<p class="hint" id="hint">학생을 고른 뒤 날짜를 누르면 체크돼요. 다시 누르면 지워져요.</p>
+
+<style>
+.wk,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.wk div{text-align:center;font-size:13px;color:var(--mute);padding:4px 0}
+.wk div:first-child{color:var(--sun)}.wk div:last-child{color:var(--sat)}
+.d{aspect-ratio:1/1.15;border:1px solid var(--line);background:var(--cell);border-radius:12px;padding:5px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;transition:transform .08s}
+.d:active{transform:scale(.94)}
+.d.empty{visibility:hidden}
+.d.sun .num{color:var(--sun)}.d.sat .num{color:var(--sat)}
+.d.now{border:2px solid var(--ink)}
+.num{font-size:15px;line-height:1}
+.marks{display:flex;flex-direction:column;gap:3px;width:100%;align-items:center}
+.m{width:100%;max-width:46px;border-radius:6px;font-size:11px;line-height:1;padding:3px 0;color:#fff;text-align:center;white-space:nowrap;overflow:hidden}
+.m.a{background:var(--a)}.m.b{background:var(--b)}
+</style>
+<div class="wk"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
+<div class="grid" id="grid" style="margin-top:4px"></div>
+
+<style>
+.sum{margin-top:18px;border-top:2px solid var(--ink);padding-top:12px}
+.sum h2{font:400 20px/1.2 "Black Han Sans",sans-serif;margin:0 0 8px}
+.row{display:flex;justify-content:space-between;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}
+.row span:first-child::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-inline-end:8px}
+.row strong{font-size:17px}
+.total{border:0;font-size:18px}
+.total span:first-child::before{display:none}
+.st{font-size:12px;color:var(--mute);margin-top:10px}
+</style>
+<section class="sum">
+  <h2 id="sumT">이번 달 정리</h2>
+  <div id="rows"></div>
+  <p class="st" id="st">불러오는 중…</p>
+</section>
+</main>
+
+<script>
+{
+const S=[{k:"jm",name:"종민",c:"var(--a)",cls:"a"},{k:"hw",name:"현우",c:"var(--b)",cls:"b"}];
+const PAY=40000;
+let data={},sel="jm",db=null,col=null;
+const now=new Date();let y=now.getFullYear(),mo=now.getMonth();
+const $=i=>document.getElementById(i);
+const pad=n=>String(n).padStart(2,"0");
+const key=(Y,M,D)=>`${Y}-${pad(M+1)}-${pad(D)}`;
+const todayKey=key(now.getFullYear(),now.getMonth(),now.getDate());
+const LS="tutor-cal-v1";
+try{const s=JSON.parse(localStorage.getItem(LS)||"null");if(s)data=s}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(data))}catch(e){}};
+
+function count(k){const p=`${y}-${pad(mo+1)}-`;return Object.keys(data).filter(d=>d.startsWith(p)&&data[d][k]).length}
+
+function renderPick(){
+  $("pick").innerHTML=S.map(s=>`<button data-k="${s.k}" style="--c:${s.c}" aria-pressed="${sel===s.k}"><span><b>${s.name}</b><small>${sel===s.k?"선택됨":"눌러서 선택"}</small></span><span class="n">${count(s.k)}회</span></button>`).join("");
+}
+function render(){
+  $("ttl").textContent=`${y===now.getFullYear()?"":y+"년 "}${mo+1}월`;
+  const first=new Date(y,mo,1).getDay(),days=new Date(y,mo+1,0).getDate();
+  let h="";
+  for(let i=0;i<first;i++)h+=`<div class="d empty"></div>`;
+  for(let d=1;d<=days;d++){
+    const k=key(y,mo,d),r=data[k]||{},w=(first+d-1)%7;
+    const cls=["d",w===0?"sun":"",w===6?"sat":"",k===todayKey?"now":""].join(" ");
+    const marks=S.filter(s=>r[s.k]).map(s=>`<span class="m ${s.cls}">✓ ${s.name}</span>`).join("");
+    const lab=`${mo+1}월 ${d}일${S.filter(s=>r[s.k]).map(s=>", "+s.name+" 수업함").join("")}`;
+    h+=`<button class="${cls}" data-d="${k}" aria-label="${lab}"><span class="num">${d}</span><span class="marks">${marks}</span></button>`;
+  }
+  $("grid").innerHTML=h;
+  renderPick();
+  $("sumT").textContent=`${mo+1}월 정리`;
+  let tot=0;
+  $("rows").innerHTML=S.map(s=>{const n=count(s.k);tot+=n*PAY;return `<div class="row" style="--c:${s.c}"><span>${s.name}</span><span><strong>${n}회</strong> · ${(n*PAY).toLocaleString()}원</span></div>`}).join("")+`<div class="row total"><span>합계</span><strong>${tot.toLocaleString()}원</strong></div>`;
+}
+
+async function toggle(k){
+  const r={...(data[k]||{})};r[sel]=!r[sel];
+  data[k]=r;saveLocal();render();
+  if(col){try{await col.doc(k).set({jm:!!r.jm,hw:!!r.hw})}catch(e){$("st").textContent="저장에 실패했어요. 이 기기에만 남아 있어요."}}
+}
+
+$("grid").addEventListener("click",e=>{const b=e.target.closest("button[data-d]");if(b)toggle(b.dataset.d)});
+$("pick").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(b){sel=b.dataset.k;renderPick()}});
+$("prev").onclick=()=>{mo--;if(mo<0){mo=11;y--}render()};
+$("next").onclick=()=>{mo++;if(mo>11){mo=0;y++}render()};
+$("tod").onclick=()=>{y=now.getFullYear();mo=now.getMonth();render()};
+render();
+
+(async()=>{
+  const t=setTimeout(()=>{if(!col)$("st").textContent="이 기기에만 저장돼요."},10000);
+  try{db=await window.claude?.use?.("db")}catch(e){db=null}
+  if(!db){clearTimeout(t);$("st").textContent="이 기기에만 저장돼요.";return}
+  col=db.collection("lessons");
+  col.onSnapshot(snap=>{
+    clearTimeout(t);
+    if(snap.metadata?.fromCache&&!snap.docs.length)return;
+    const next={};snap.docs.forEach(d=>{const v=d.data();if(v.jm||v.hw)next[d.id]={jm:!!v.jm,hw:!!v.hw}});
+    data=next;saveLocal();render();
+    $("st").textContent="자동 저장돼요 · 수업 1회당 4만 원 기준";
+  },err=>{clearTimeout(t);$("st").textContent="이 기기에만 저장돼요."});
+})();
+}
+</script>
+</body>
+</html>
