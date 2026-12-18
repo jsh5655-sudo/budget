@@ -329,13 +329,13 @@ const openDays=new Set();
 let carryOn=true;
 let month={days:{}}, budgetMan=30, startStr='2026-11-09';
 const OLD_INC=JSON.stringify([{name:'과외 (화·일) 주급',days:[6],amt:80000},{name:'과외 (화·목) 회당',days:[1,3],amt:40000}]);
-let incomes=[{name:'과외 (화·일)',days:[1,6],amt:40000,k:'i0'},{name:'과외 (화·목)',days:[1,3],amt:40000,k:'i1'}];
+let incomes=[{name:'종민',days:[1,6],amt:40000,k:'i0'},{name:'현우',days:[1,3],amt:40000,k:'i1'}];
 // 수업 체크: 이 달부터 체크 횟수로 수입 계산 (month.lessons = {일: {학생키: true}})
 const LESSON_FROM=2026*12+12;
 const LCOL=['#2f6bff','#e0612f','#8a4fd8','#c2185b','#00897b'];
 let lSel=null;
 // 예전 저장분 수입 항목에 학생 키가 없으면 붙임 (항상 같은 값이 되도록 순서로)
-function ensureKeys(){let ch=false;incomes.forEach((x,i)=>{if(!x.k){let k='i'+i;while(incomes.some(y=>y!==x&&y.k===k))k+='x';x.k=k;ch=true}});return ch}
+function ensureKeys(){let ch=false;const RN={'과외 (화·일)':'종민','과외 (화·목)':'현우'};incomes.forEach(x=>{if(RN[x.name]){x.name=RN[x.name];ch=true}});incomes.forEach((x,i)=>{if(!x.k){let k='i'+i;while(incomes.some(y=>y!==x&&y.k===k))k+='x';x.k=k;ch=true}});return ch}
 // 날짜 계산 대신 확정된 금액을 쓰는 달
 const ALL=[1,2,3,4,5,6,7,8,9,10,11,12];
 let fixeds=[{name:'통신비',amt:25000,months:ALL.slice()},{name:'교통비',amt:100000,months:[3,4,5,6,9,10,11,12]},{name:'구독료',amt:45000,months:ALL.slice()}];
