@@ -139,6 +139,32 @@ details.fold>summary{cursor:pointer}
 .list li b{margin-left:auto;font-family:var(--f-num);font-variant-numeric:tabular-nums}
 .del{font:inherit;font-size:.75rem;border:0;background:transparent;color:var(--muted);cursor:pointer;text-decoration:underline}
 .empty{color:var(--muted);font-size:.85rem;padding:8px 0}
+/* 옆으로 넘기는 두 화면 */
+html,body{height:100%}
+body{padding:0!important;overflow:hidden}
+.pager{display:flex;height:100dvh;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
+.pager::-webkit-scrollbar{display:none}
+.page{flex:0 0 100%;width:100%;height:100%;overflow-y:auto;scroll-snap-align:start;scroll-snap-stop:always;overscroll-behavior-y:contain;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:calc(24px + env(safe-area-inset-top,0px));padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+:root{padding-top:0!important;padding-bottom:0!important}
+.pnav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--panel);border:1px solid var(--line);box-shadow:0 4px 16px rgba(0,0,0,.12);z-index:10}
+.pnav button{font:inherit;font-size:.85rem;font-weight:700;padding:8px 16px;min-height:40px;border-radius:999px;border:0;background:transparent;color:var(--muted);cursor:pointer}
+.pnav button[aria-current=true]{background:var(--accent);color:var(--panel)}
+.lday{min-height:64px}
+#lSum li span:first-child::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:8px}
+/* 수업 체크 달력 */
+.lpick{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.lpick button{font:inherit;font-size:.85rem;font-weight:700;padding:8px 14px;min-height:40px;border-radius:999px;border:2px solid var(--c);background:transparent;color:var(--c);cursor:pointer}
+.lpick button[aria-pressed=true]{background:var(--c);color:#fff}
+.lpick small{font-weight:400;opacity:.85;margin-left:4px}
+.lcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.lday{font:inherit;border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:6px;padding:4px 2px;min-height:52px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;min-width:0}
+.lday .n{font-size:.72rem;color:var(--muted)}
+.lday.plan{background:var(--accent-soft)}
+.lday.today{border-color:var(--fg);border-width:2px}
+.lday.blank{visibility:hidden}
+.lday i{display:block;width:100%;max-width:44px;font-style:normal;font-size:.62rem;line-height:1;padding:3px 2px;border-radius:4px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.lday:active{transform:scale(.95)}
 .legend{display:flex;gap:12px;font-size:.72rem;color:var(--muted);margin-top:8px;flex-wrap:wrap}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 </style>
@@ -146,6 +172,8 @@ details.fold>summary{cursor:pointer}
 <body>
 
 
+<div class="pager" id="pager">
+<div class="page" id="pg0" aria-label="가계부">
 <div class="wrap">
 <header>
   <h1>하루 생활비 가계부</h1>
@@ -216,7 +244,7 @@ details.fold>summary{cursor:pointer}
 <div class="money">
 <section class="panel col-in" aria-labelledby="incLbl">
   <div class="label" id="incLbl">들어오는 돈</div>
-  <p class="sub" style="margin:4px 0 8px">수업 요일과 일당을 넣으면 이 달에 그 요일이 몇 번 있는지 세서 계산해요. 확정 수입을 넣은 달은 그 금액을 그대로 써요.</p>
+  <p class="sub" style="margin:4px 0 8px">옆 화면(수업 캘린더)에서 체크한 횟수 × 일당으로 계산해요. 아직 오지 않은 달은 수업 요일 수로 예상해요. 확정 수입을 넣은 달은 그 금액을 그대로 써요.</p>
   <div id="incItems" class="inc"></div>
   <button type="button" class="chip" id="incAdd" style="margin-top:8px">+ 수입 추가</button>
   <div class="kv kv4">
@@ -265,6 +293,30 @@ details.fold>summary{cursor:pointer}
   <ul class="list" id="list"></ul></details>
 </section>
 </div>
+</div>
+<div class="page" id="pg1" aria-label="수업 캘린더">
+<div class="wrap" id="lesson">
+<header><h1 id="lessonLbl">수업 캘린더</h1><div class="status">체크한 횟수가 가계부 수입에 바로 반영돼요</div></header>
+<section class="panel">
+  <div class="month">
+    <button class="chip" id="lPrev" aria-label="이전 달">◀</button>
+    <h2 id="lTitle">-</h2>
+    <button class="chip" id="lNext" aria-label="다음 달">▶</button>
+  </div>
+  <div class="lpick" id="lPick" role="group" aria-label="학생 선택"></div>
+  <p class="sub" style="margin:0 0 8px">학생을 고르고 수업한 날을 누르면 체크돼요. 다시 누르면 지워져요. 초록 칸은 원래 수업 요일이에요.</p>
+  <div class="lcal" id="lCal"></div>
+</section>
+<section class="panel col-in">
+  <div class="label" id="lSumLbl">이번 달 수업 수입</div>
+  <ul class="list" id="lSum"></ul>
+  <div class="tot"><span>수업 수입 합계</span><strong id="lTot">-</strong></div>
+  <p class="sub" id="lNote" style="margin:8px 0 0"></p>
+</section>
+</div>
+</div>
+</div>
+<nav class="pnav" aria-label="화면 전환"><button type="button" data-p="0" aria-current="true">가계부</button><button type="button" data-p="1">수업 캘린더</button></nav>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -277,7 +329,13 @@ const openDays=new Set();
 let carryOn=true;
 let month={days:{}}, budgetMan=30, startStr='2026-11-09';
 const OLD_INC=JSON.stringify([{name:'과외 (화·일) 주급',days:[6],amt:80000},{name:'과외 (화·목) 회당',days:[1,3],amt:40000}]);
-let incomes=[{name:'과외 (화·일)',days:[1,6],amt:40000},{name:'과외 (화·목)',days:[1,3],amt:40000}];
+let incomes=[{name:'과외 (화·일)',days:[1,6],amt:40000,k:'i0'},{name:'과외 (화·목)',days:[1,3],amt:40000,k:'i1'}];
+// 수업 체크: 이 달부터 체크 횟수로 수입 계산 (month.lessons = {일: {학생키: true}})
+const LESSON_FROM=2026*12+12;
+const LCOL=['#2f6bff','#e0612f','#8a4fd8','#c2185b','#00897b'];
+let lSel=null;
+// 예전 저장분 수입 항목에 학생 키가 없으면 붙임 (항상 같은 값이 되도록 순서로)
+function ensureKeys(){let ch=false;incomes.forEach((x,i)=>{if(!x.k){let k='i'+i;while(incomes.some(y=>y!==x&&y.k===k))k+='x';x.k=k;ch=true}});return ch}
 // 날짜 계산 대신 확정된 금액을 쓰는 달
 const ALL=[1,2,3,4,5,6,7,8,9,10,11,12];
 let fixeds=[{name:'통신비',amt:25000,months:ALL.slice()},{name:'교통비',amt:100000,months:[3,4,5,6,9,10,11,12]},{name:'구독료',amt:45000,months:ALL.slice()}];
@@ -334,7 +392,7 @@ async function initStore(){
     db=d;uid=id;mode='db';
     $('status').textContent='내 계정에서 불러오는 중';
     unsubSet=db.doc(`data/users/${uid}/settings`).onSnapshot(s=>{
-      if(!s.exists)return;const v=s.data().budget,st=s.data().start; if(typeof v==='number'){budgetMan=v;$('budget').value=v} if(typeof st==='string'){startStr=st;$('start').value=st} const inc=s.data().incomes; if(Array.isArray(inc)&&JSON.stringify(inc)!==OLD_INC&&JSON.stringify(inc)!==JSON.stringify(incomes)){incomes=JSON.parse(JSON.stringify(inc));renderIncEditor()} const fx=s.data().fixeds,ex=s.data().extras; if(Array.isArray(fx)&&JSON.stringify(fx)!==JSON.stringify(fixeds)){fixeds=JSON.parse(JSON.stringify(fx));renderFixEditor()} if(Array.isArray(ex)&&JSON.stringify(ex)!==JSON.stringify(extras)){extras=JSON.parse(JSON.stringify(ex));renderExtEditor()} if(typeof s.data().carryOn==='boolean'){carryOn=s.data().carryOn;$('carryOn').checked=carryOn} render()
+      if(!s.exists)return;const v=s.data().budget,st=s.data().start; if(typeof v==='number'){budgetMan=v;$('budget').value=v} if(typeof st==='string'){startStr=st;$('start').value=st} const inc=s.data().incomes; if(Array.isArray(inc)&&JSON.stringify(inc)!==OLD_INC&&JSON.stringify(inc)!==JSON.stringify(incomes)){incomes=JSON.parse(JSON.stringify(inc));if(ensureKeys())saveSettings();renderIncEditor()} const fx=s.data().fixeds,ex=s.data().extras; if(Array.isArray(fx)&&JSON.stringify(fx)!==JSON.stringify(fixeds)){fixeds=JSON.parse(JSON.stringify(fx));renderFixEditor()} if(Array.isArray(ex)&&JSON.stringify(ex)!==JSON.stringify(extras)){extras=JSON.parse(JSON.stringify(ex));renderExtEditor()} if(typeof s.data().carryOn==='boolean'){carryOn=s.data().carryOn;$('carryOn').checked=carryOn} render()
     },()=>{});
     loadMonth();
   }catch(e){}
@@ -421,8 +479,16 @@ function render(){
   // 수입
   const occ=k=>{let c=0;for(let d=1;d<=days;d++) if(wd(d)===k) c++;return c};
   let incT=0, cnt=0;
-  let br=incomes.map(x=>{const n=x.days.reduce((a,k)=>a+occ(k),0),t=n*x.amt;incT+=t;cnt+=n;
-    return `${esc(x.name)}: ${x.days.slice().sort().map(k=>WD[k]).join('·')||'요일 없음'} ${n}번 × ${won(x.amt)} = <b>${won(t)}</b>`});
+  const L=month.lessons||{}, hasChk=Object.keys(L).length>0;
+  const useChk=ym>=LESSON_FROM&&(ym<=todayY*12+todayM||hasChk);
+  const chkN=k=>Object.keys(L).filter(d=>+d<=days&&L[d][k]).length;
+  let br=incomes.map(x=>{const plan=x.days.reduce((a,k)=>a+occ(k),0),n=useChk?chkN(x.k):plan,t=n*x.amt;incT+=t;cnt+=n;
+    const dTxt=x.days.slice().sort().map(k=>WD[k]).join('·')||'요일 없음';
+    return useChk?`${esc(x.name)}: 체크 ${n}번 × ${won(x.amt)} = <b>${won(t)}</b> <span class="sub">(${dTxt} 예정 ${plan}번)</span>`
+      :`${esc(x.name)}: ${dTxt} ${n}번 × ${won(x.amt)} = <b>${won(t)}</b>${ym>=LESSON_FROM?' <span class="sub">(예상)</span>':''}`});
+  $('incTotal').previousElementSibling.textContent=useChk?'체크한 수입':'계산된 수입';
+  $('incCnt').previousElementSibling.textContent=useChk?'체크한 수업':'총 수업 횟수';
+  renderLessons(days,wd,isNow);
   const fxDef=FIXED[`${viewY}-${pad(viewM)}`], fxVal=typeof month.incFixed==='number'?month.incFixed:fxDef?fxDef.total:null;
   if(fxVal!=null){incT=fxVal;br=[`확정 수입: <b>${won(fxVal)}</b>${typeof month.incFixed!=='number'&&fxDef?' · '+fxDef.note:''}`];$('incCnt').textContent='확정';}
   else $('incCnt').textContent=cnt+'번';
@@ -486,6 +552,45 @@ function render(){
 
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 
+// ---------- 수업 체크 달력 ----------
+function renderLessons(days,wd,isNow){
+  $('lTitle').textContent=`${viewY}년 ${viewM}월`;
+  if(!incomes.length){$('lPick').innerHTML='<div class="empty">가계부 화면의 들어오는 돈에서 수입(학생)을 추가해 주세요.</div>';$('lCal').innerHTML='';$('lSum').innerHTML='';$('lTot').textContent='-';return}
+  if(!incomes.some(x=>x.k===lSel))lSel=incomes[0].k;
+  const L=month.lessons||{}, col=i=>LCOL[i%LCOL.length];
+  const ym=viewY*12+viewM, useChk=ym>=LESSON_FROM&&(ym<=todayY*12+todayM||Object.keys(L).length>0);
+  let tot=0;
+  $('lSumLbl').textContent=`${viewM}월 수업 수입`;
+  $('lSum').innerHTML=incomes.map((x,i)=>{const n=Object.keys(L).filter(d=>+d<=days&&L[d][x.k]).length;tot+=n*x.amt;
+    return `<li style="--c:${col(i)}"><span>${esc(x.name)}</span><span class="sub">${n}회 × ${won(x.amt)}</span><b>${won(n*x.amt)}</b></li>`}).join('');
+  $('lTot').textContent=won(tot);
+  $('lNote').textContent=typeof month.incFixed==='number'?'이 달은 가계부에 확정 수입이 들어가 있어서 그 금액이 우선이에요.':useChk?'가계부의 들어오는 돈이 이 금액으로 계산돼요. 일당이나 학생 이름은 가계부 화면에서 바꿀 수 있어요.':'아직 오지 않은 달이라 가계부에서는 수업 요일로 예상해요. 체크하면 체크 기준으로 바뀌어요.';
+  $('lPick').innerHTML=incomes.map((x,i)=>{const n=Object.keys(L).filter(d=>L[d][x.k]).length;
+    return `<button type="button" data-k="${esc(x.k)}" style="--c:${col(i)}" aria-pressed="${x.k===lSel}">${esc(x.name)}<small>${n}회</small></button>`}).join('');
+  const cur=incomes.find(x=>x.k===lSel);
+  let h=WD.map(x=>`<div class="dow">${x}</div>`).join('');
+  for(let i=0;i<wd(1);i++)h+='<div class="lday blank" aria-hidden="true"></div>';
+  for(let d=1;d<=days;d++){
+    const r=L[d]||{}, on=incomes.map((x,i)=>r[x.k]?`<i style="background:${col(i)}">✓ ${esc(x.name.replace(/^과외\s*/,'').replace(/[()]/g,'').trim()||x.name)}</i>`:'').join('');
+    const plan=cur&&cur.days.includes(wd(d));
+    const lab=`${viewM}월 ${d}일`+incomes.filter(x=>r[x.k]).map(x=>`, ${x.name} 수업함`).join('');
+    h+=`<button type="button" class="lday${plan?' plan':''}${isNow&&d===todayD?' today':''}" data-d="${d}" aria-label="${esc(lab)}"><span class="n">${d}</span>${on}</button>`;
+  }
+  $('lCal').innerHTML=h;
+}
+$('lPrev').onclick=()=>shift(-1);$('lNext').onclick=()=>shift(1);
+// 화면 넘기기: 옆으로 밀거나 아래 버튼
+{const pg=$('pager'),nb=[...document.querySelectorAll('.pnav button')];
+ nb.forEach(b=>b.onclick=()=>pg.scrollTo({left:+b.dataset.p*pg.clientWidth,behavior:'smooth'}));
+ let t;pg.addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(()=>{const i=Math.round(pg.scrollLeft/pg.clientWidth);nb.forEach((b,j)=>b.setAttribute('aria-current',j===i));try{localStorage.setItem('page',i)}catch(e){}},80)},{passive:true});
+ addEventListener('resize',()=>{const i=nb.findIndex(b=>b.getAttribute('aria-current')==='true');pg.scrollLeft=i*pg.clientWidth});}
+$('lPick').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){lSel=b.dataset.k;render()}});
+$('lCal').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b||!lSel)return;
+  const d=b.dataset.d, L=month.lessons=month.lessons||{}, r=L[d]=L[d]||{};
+  if(r[lSel])delete r[lSel];else r[lSel]=true;
+  if(!Object.keys(r).length)delete L[d];
+  saveMonth();render()});
+
 // ---------- 입력 ----------
 $('date').value=`${todayY}-${pad(todayM)}-${pad(todayD)}`;
 document.querySelectorAll('[data-memo]').forEach(b=>b.onclick=()=>{$('memo').value=b.dataset.memo;$('amt').focus()});
@@ -539,7 +644,7 @@ function renderExtEditor(){
 }
 $('fixAdd').onclick=()=>editFix(l=>{l.push({name:'새 고정 지출',amt:0})});
 $('extAdd').onclick=()=>{extras.push({name:'새 할부',amt:0,start:`${viewY}-${pad(viewM)}`,n:1});saveSettings();renderExtEditor();render()};
-$('incAdd').onclick=()=>{incomes.push({name:'새 수입',days:[],amt:0});saveSettings();renderIncEditor();render()};
+$('incAdd').onclick=()=>{incomes.push({name:'새 수입',days:[],amt:0});ensureKeys();saveSettings();renderIncEditor();render()};
 $('preSpent').addEventListener('change',()=>{const raw=$('preSpent').value;month.preSpent=raw===''?0:(parseFloat(raw)||0);saveMonth();render()});
 $('incFix').addEventListener('change',()=>{const raw=$('incFix').value;if(raw==='')delete month.incFixed;else month.incFixed=parseFloat(raw)||0;saveMonth();render()});
 $('incAdj').addEventListener('change',()=>{const raw=$('incAdj').value;if(raw==='')delete month.incAdj;else month.incAdj=parseFloat(raw)||0;saveMonth();render()});
@@ -554,6 +659,7 @@ $('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);
 
 // 시작: 브라우저 저장분으로 먼저 그리고, 계정 저장소가 열리면 바꿈
 (()=>{const o=local.read();if(o.settings&&o.settings.budget){budgetMan=o.settings.budget;$('budget').value=budgetMan}if(o.settings&&o.settings.start){startStr=o.settings.start;$('start').value=startStr}if(o.settings&&Array.isArray(o.settings.incomes)&&JSON.stringify(o.settings.incomes)!==OLD_INC)incomes=o.settings.incomes;if(o.settings&&Array.isArray(o.settings.fixeds))fixeds=o.settings.fixeds;if(o.settings&&Array.isArray(o.settings.extras))extras=o.settings.extras;if(o.settings&&typeof o.settings.carryOn==='boolean'){carryOn=o.settings.carryOn;$('carryOn').checked=carryOn}})();
+if(ensureKeys())saveSettings();
 renderIncEditor();renderFixEditor();renderExtEditor();
 loadMonth();
 // 앱: 이 휴대폰에만 저장
