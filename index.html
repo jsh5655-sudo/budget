@@ -244,7 +244,7 @@ body{padding:0!important;overflow:hidden}
 <div class="money">
 <section class="panel col-in" aria-labelledby="incLbl">
   <div class="label" id="incLbl">들어오는 돈</div>
-  <p class="sub" style="margin:4px 0 8px">옆 화면(수업 캘린더)에서 체크한 횟수 × 일당으로 계산해요. 아직 오지 않은 달은 수업 요일 수로 예상해요. 확정 수입을 넣은 달은 그 금액을 그대로 써요.</p>
+  <p class="sub" style="margin:4px 0 8px">옆 화면(수업 캘린더)에서 체크한 횟수 × 일당으로 계산해요. 확정 수입을 넣은 달은 그 금액을 그대로 써요.</p>
   <div id="incItems" class="inc"></div>
   <button type="button" class="chip" id="incAdd" style="margin-top:8px">+ 수입 추가</button>
   <div class="kv kv4">
@@ -304,7 +304,7 @@ body{padding:0!important;overflow:hidden}
     <button class="chip" id="lNext" aria-label="다음 달">▶</button>
   </div>
   <div class="lpick" id="lPick" role="group" aria-label="학생 선택"></div>
-  <p class="sub" style="margin:0 0 8px">학생을 고르고 수업한 날을 누르면 체크돼요. 다시 누르면 지워져요. 초록 칸은 원래 수업 요일이에요.</p>
+  <p class="sub" style="margin:0 0 8px">학생을 고르고 수업한 날을 누르면 체크돼요. 다시 누르면 지워져요.</p>
   <div class="lcal" id="lCal"></div>
 </section>
 <section class="panel col-in">
@@ -480,12 +480,12 @@ function render(){
   const occ=k=>{let c=0;for(let d=1;d<=days;d++) if(wd(d)===k) c++;return c};
   let incT=0, cnt=0;
   const L=month.lessons||{}, hasChk=Object.keys(L).length>0;
-  const useChk=ym>=LESSON_FROM&&(ym<=todayY*12+todayM||hasChk);
+  const useChk=ym>=LESSON_FROM;
   const chkN=k=>Object.keys(L).filter(d=>+d<=days&&L[d][k]).length;
   let br=incomes.map(x=>{const plan=x.days.reduce((a,k)=>a+occ(k),0),n=useChk?chkN(x.k):plan,t=n*x.amt;incT+=t;cnt+=n;
     const dTxt=x.days.slice().sort().map(k=>WD[k]).join('·')||'요일 없음';
-    return useChk?`${esc(x.name)}: 체크 ${n}번 × ${won(x.amt)} = <b>${won(t)}</b> <span class="sub">(${dTxt} 예정 ${plan}번)</span>`
-      :`${esc(x.name)}: ${dTxt} ${n}번 × ${won(x.amt)} = <b>${won(t)}</b>${ym>=LESSON_FROM?' <span class="sub">(예상)</span>':''}`});
+    return useChk?`${esc(x.name)}: ${n}회 × ${won(x.amt)} = <b>${won(t)}</b>`
+      :`${esc(x.name)}: ${dTxt} ${n}번 × ${won(x.amt)} = <b>${won(t)}</b>`});
   $('incTotal').previousElementSibling.textContent=useChk?'체크한 수입':'계산된 수입';
   $('incCnt').previousElementSibling.textContent=useChk?'체크한 수업':'총 수업 횟수';
   renderLessons(days,wd,isNow);
@@ -493,7 +493,7 @@ function render(){
   if(fxVal!=null){incT=fxVal;br=[`확정 수입: <b>${won(fxVal)}</b>${typeof month.incFixed!=='number'&&fxDef?' · '+fxDef.note:''}`];$('incCnt').textContent='확정';}
   else $('incCnt').textContent=cnt+'번';
   if(document.activeElement!==$('incFix')) $('incFix').value=typeof month.incFixed==='number'?month.incFixed:'';
-  $('incFix').placeholder=fxDef?String(fxDef.total):'날짜로 계산';
+  $('incFix').placeholder=fxDef?String(fxDef.total):useChk?'체크로 계산':'날짜로 계산';
   const fixT=curFix().reduce((a,x)=>a+x.amt,0);
   if(JSON.stringify(curFix())!==lastFix) renderFixEditor();
   const extL=extras.filter(x=>{const [y,m]=(x.start||'').split('-').map(Number);if(!y)return false;const k=ym-(y*12+m);return k>=0&&k<x.n}), extT=extL.reduce((a,x)=>a+x.amt,0);
@@ -558,23 +558,21 @@ function renderLessons(days,wd,isNow){
   if(!incomes.length){$('lPick').innerHTML='<div class="empty">가계부 화면의 들어오는 돈에서 수입(학생)을 추가해 주세요.</div>';$('lCal').innerHTML='';$('lSum').innerHTML='';$('lTot').textContent='-';return}
   if(!incomes.some(x=>x.k===lSel))lSel=incomes[0].k;
   const L=month.lessons||{}, col=i=>LCOL[i%LCOL.length];
-  const ym=viewY*12+viewM, useChk=ym>=LESSON_FROM&&(ym<=todayY*12+todayM||Object.keys(L).length>0);
+  const ym=viewY*12+viewM, useChk=ym>=LESSON_FROM;
   let tot=0;
   $('lSumLbl').textContent=`${viewM}월 수업 수입`;
   $('lSum').innerHTML=incomes.map((x,i)=>{const n=Object.keys(L).filter(d=>+d<=days&&L[d][x.k]).length;tot+=n*x.amt;
     return `<li style="--c:${col(i)}"><span>${esc(x.name)}</span><span class="sub">${n}회 × ${won(x.amt)}</span><b>${won(n*x.amt)}</b></li>`}).join('');
   $('lTot').textContent=won(tot);
-  $('lNote').textContent=typeof month.incFixed==='number'?'이 달은 가계부에 확정 수입이 들어가 있어서 그 금액이 우선이에요.':useChk?'가계부의 들어오는 돈이 이 금액으로 계산돼요. 일당이나 학생 이름은 가계부 화면에서 바꿀 수 있어요.':'아직 오지 않은 달이라 가계부에서는 수업 요일로 예상해요. 체크하면 체크 기준으로 바뀌어요.';
+  $('lNote').textContent=typeof month.incFixed==='number'?'이 달은 가계부에 확정 수입이 들어가 있어서 그 금액이 우선이에요.':useChk?'가계부의 들어오는 돈이 이 금액으로 계산돼요. 일당이나 학생 이름은 가계부 화면에서 바꿀 수 있어요.':'이 달은 수업 체크를 쓰기 전이라 가계부에 원래 방식으로 계산돼요.';
   $('lPick').innerHTML=incomes.map((x,i)=>{const n=Object.keys(L).filter(d=>L[d][x.k]).length;
     return `<button type="button" data-k="${esc(x.k)}" style="--c:${col(i)}" aria-pressed="${x.k===lSel}">${esc(x.name)}<small>${n}회</small></button>`}).join('');
-  const cur=incomes.find(x=>x.k===lSel);
   let h=WD.map(x=>`<div class="dow">${x}</div>`).join('');
   for(let i=0;i<wd(1);i++)h+='<div class="lday blank" aria-hidden="true"></div>';
   for(let d=1;d<=days;d++){
     const r=L[d]||{}, on=incomes.map((x,i)=>r[x.k]?`<i style="background:${col(i)}">✓ ${esc(x.name.replace(/^과외\s*/,'').replace(/[()]/g,'').trim()||x.name)}</i>`:'').join('');
-    const plan=cur&&cur.days.includes(wd(d));
     const lab=`${viewM}월 ${d}일`+incomes.filter(x=>r[x.k]).map(x=>`, ${x.name} 수업함`).join('');
-    h+=`<button type="button" class="lday${plan?' plan':''}${isNow&&d===todayD?' today':''}" data-d="${d}" aria-label="${esc(lab)}"><span class="n">${d}</span>${on}</button>`;
+    h+=`<button type="button" class="lday${isNow&&d===todayD?' today':''}" data-d="${d}" aria-label="${esc(lab)}"><span class="n">${d}</span>${on}</button>`;
   }
   $('lCal').innerHTML=h;
 }
@@ -611,11 +609,10 @@ $('add').addEventListener('submit',e=>{
 });
 $('start').addEventListener('change',()=>{if($('start').value){startStr=$('start').value;saveSettings();render()}});
 function renderIncEditor(){
-  $('incItems').innerHTML=incomes.map((x,i)=>`<div class="incrow" data-i="${i}"><input class="nm" id="incN${i}" value="${esc(x.name)}" aria-label="수입 이름"><label class="amw"><input class="am" id="incA${i}" type="number" step="1" value="${x.amt}" aria-label="한 번에 받는 금액(원)">원</label><button type="button" class="del" data-del>삭제</button><div class="wd" role="group" aria-label="받는 요일">${WD.map((w,k)=>`<button type="button" class="chip" data-k="${k}" aria-pressed="${x.days.includes(k)}">${w}</button>`).join('')}</div></div>`).join('')||'<div class="empty">수입 항목이 없어요.</div>';
+  $('incItems').innerHTML=incomes.map((x,i)=>`<div class="incrow" data-i="${i}"><input class="nm" id="incN${i}" value="${esc(x.name)}" aria-label="수입 이름"><label class="amw"><input class="am" id="incA${i}" type="number" step="1" value="${x.amt}" aria-label="한 번에 받는 금액(원)">원</label><button type="button" class="del" data-del>삭제</button></div>`).join('')||'<div class="empty">수입 항목이 없어요.</div>';
   $('incItems').querySelectorAll('.incrow').forEach(row=>{const i=+row.dataset.i;
     row.querySelector('.nm').onchange=e=>{incomes[i].name=e.target.value;saveSettings();render()};
     row.querySelector('.am').onchange=e=>{incomes[i].amt=parseFloat(e.target.value)||0;saveSettings();render()};
-    row.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=+b.dataset.k,d=incomes[i].days,j=d.indexOf(k);if(j<0)d.push(k);else d.splice(j,1);b.setAttribute('aria-pressed',j<0);saveSettings();render()});
     row.querySelector('[data-del]').onclick=()=>{incomes.splice(i,1);saveSettings();renderIncEditor();render()};
   });
 }
